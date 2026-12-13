@@ -215,6 +215,48 @@ export class InquiryStatusResult {
   status!: InquiryStatus;
 }
 
+export class ListingStatusCounts {
+  draft!: number;
+  pending!: number;
+  published!: number;
+  sold!: number;
+  archived!: number;
+}
+
+export class PropertyTypeCounts {
+  house!: number;
+  condominium!: number;
+  townhouse!: number;
+  villa!: number;
+  penthouse!: number;
+  lot!: number;
+}
+
+export class ListingTypeCounts {
+  sale!: number;
+  rent!: number;
+}
+
+export class InquiryStatusCounts {
+  new!: number;
+  contacted!: number;
+  closed!: number;
+}
+
+export class CityListingCount {
+  city!: string;
+  count!: number;
+}
+
+export class AdminInsights {
+  listingsByStatus!: ListingStatusCounts;
+  listingsByType!: PropertyTypeCounts;
+  listingsByOffer!: ListingTypeCounts;
+  /** Every status, ten largest cities first. */
+  listingsByCity!: CityListingCount[];
+  inquiriesByStatus!: InquiryStatusCounts;
+}
+
 export class RoleChange {
   id!: string;
   role!: Role;

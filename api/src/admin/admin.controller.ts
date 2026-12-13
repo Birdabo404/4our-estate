@@ -11,6 +11,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators.js';
 import { ApiEnvelope, ApiErrorResponses } from '../openapi/envelope.js';
 import {
+  AdminInsights,
   AdminStats,
   DirectoryUser,
   PropertySummary,
@@ -34,6 +35,25 @@ export class AdminController {
   @Get('stats')
   stats() {
     return this.admin.stats();
+  }
+
+  @ApiOperation({
+    summary:
+      'Admin only. Count listings by status, type, offer, and city, and inquiries by status.',
+  })
+  @ApiEnvelope(AdminInsights)
+  @Get('insights')
+  insights() {
+    return this.admin.insights();
+  }
+
+  @ApiOperation({
+    summary: 'Admin only. List published listings, featured first, for front-page curation.',
+  })
+  @ApiEnvelope(PropertySummary, { array: true })
+  @Get('published')
+  published() {
+    return this.admin.published();
   }
 
   @ApiOperation({ summary: 'Admin only. List listings waiting for review.' })

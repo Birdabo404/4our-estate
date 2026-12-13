@@ -10,6 +10,8 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { ACCOUNTS } from '../prisma/seed-data/accounts.js';
 
 process.env.DATABASE_URL = 'postgresql://estate:estate@localhost:5432/estate_test';
 process.env.JWT_SECRET = 'test-jwt-secret-estate';
@@ -61,29 +63,16 @@ describe('estate API', () => {
       env: process.env,
       stdio: 'inherit',
     });
-    execFileSync(
-      'docker',
-      [
-        'exec',
-        'estate-postgres',
-        'psql',
-        '-U',
-        'estate',
-        '-d',
-        'estate_test',
-        '-c',
-        'TRUNCATE TABLE inquiries, favorites, property_images, properties, users RESTART IDENTITY CASCADE',
-      ],
-      { stdio: 'inherit' },
+    prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+    });
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE TABLE inquiries, favorites, property_images, properties, users RESTART IDENTITY CASCADE',
     );
     execFileSync('npx', ['prisma', 'db', 'seed'], {
       cwd: PACKAGE_ROOT,
       env: process.env,
       stdio: 'inherit',
-    });
-
-    prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
     });
     const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleFixture.createNestApplication();
@@ -433,8 +422,9 @@ describe('estate API', () => {
     const adminStats = await request(app.getHttpServer()).get(`${API}/admin/stats`).set(bearer(admin.token));
     expectData(directory);
     expectData(adminStats);
-    expect(directory.body.data.length).toBeGreaterThanOrEqual(9);
-    expect(adminStats.body.data.userCount).toBeGreaterThanOrEqual(9);
+    expect(directory.body.data).toHaveLength(ACCOUNTS.length);
+    expect(adminStats.body.data.userCount).toBe(ACCOUNTS.length);
+    expect(directory.body.data.map((row: { email: string }) => row.email)).toContain('clyde.lontoc@4our.estate');
     expect(adminStats.body.data.pendingCount).toBe(2);
 
     const demoted = await request(app.getHttpServer())
@@ -527,6 +517,83 @@ describe('estate API', () => {
     expect(health.body).toEqual({ data: { status: 'ok', db: 'up' } });
   });
 
+  it('answers health with 503 when the database does not reply', async () => {
+    const spy = vi.spyOn(app.get(PrismaService), '$queryRaw').mockRejectedValueOnce(new Error('connection refused'));
+    const health = await request(app.getHttpServer()).get(`${API}/health`);
+    spy.mockRestore();
+    expectError(health, 503, 'SERVICE_UNAVAILABLE');
+    expect(health.body.error.message).toBe('The database is not reachable.');
+  });
+
+  it('allows credentialed CORS from the configured origin only', async () => {
+    const allowed = await request(app.getHttpServer())
+      .options(`${API}/auth/me`)
+      .set('Origin', 'http://localhost:3000')
+      .set('Access-Control-Request-Method', 'GET');
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    expect(allowed.headers['access-control-allow-credentials']).toBe('true');
+    const denied = await request(app.getHttpServer())
+      .options(`${API}/auth/me`)
+      .set('Origin', 'https://evil.example')
+      .set('Access-Control-Request-Method', 'GET');
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('counts listings and inquiries for the admin insights panel', async () => {
+    const denied = await request(app.getHttpServer()).get(`${API}/admin/insights`).set(bearer(agentA.token));
+    expectError(denied, 403, 'FORBIDDEN');
+    const res = await request(app.getHttpServer()).get(`${API}/admin/insights`).set(bearer(admin.token));
+    expectData(res);
+    const insights = res.body.data as {
+      listingsByStatus: Record<string, number>;
+      listingsByType: Record<string, number>;
+      listingsByOffer: Record<string, number>;
+      listingsByCity: { city: string; count: number }[];
+      inquiriesByStatus: Record<string, number>;
+    };
+    const total = await prisma.property.count();
+    const sum = (counts: Record<string, number>) => Object.values(counts).reduce((left, right) => left + right, 0);
+    expect(Object.keys(insights.listingsByStatus)).toEqual(['draft', 'pending', 'published', 'sold', 'archived']);
+    expect(sum(insights.listingsByStatus)).toBe(total);
+    expect(sum(insights.listingsByType)).toBe(total);
+    expect(sum(insights.listingsByOffer)).toBe(total);
+    expect(insights.listingsByStatus.pending).toBe(await prisma.property.count({ where: { status: 'pending' } }));
+    expect(Object.keys(insights.inquiriesByStatus)).toEqual(['new', 'contacted', 'closed']);
+    expect(sum(insights.inquiriesByStatus)).toBe(await prisma.inquiry.count());
+    expect(insights.listingsByCity.length).toBeLessThanOrEqual(10);
+    const counts = insights.listingsByCity.map((row) => row.count);
+    expect(counts).toEqual([...counts].sort((left, right) => right - left));
+  });
+
+  it('lets an admin feature a published listing and lists it first for curation', async () => {
+    const target = await prisma.property.findFirstOrThrow({
+      where: { status: 'published', featured: false },
+      orderBy: { slug: 'asc' },
+    });
+    const featured = await request(app.getHttpServer())
+      .patch(`${API}/properties/${target.id}/featured`)
+      .set(bearer(admin.token))
+      .send({ featured: true });
+    expect(featured.status).toBe(200);
+    expect(featured.body.data).toEqual({ id: target.id, featured: true });
+
+    const published = await request(app.getHttpServer()).get(`${API}/admin/published`).set(bearer(admin.token));
+    expectData(published);
+    const rows = published.body.data as { id: string; status: string; featured: boolean }[];
+    expect(rows.every((row) => row.status === 'published')).toBe(true);
+    expect(rows.find((row) => row.id === target.id)?.featured).toBe(true);
+    const firstPlain = rows.findIndex((row) => !row.featured);
+    expect(rows.slice(firstPlain === -1 ? rows.length : firstPlain).every((row) => !row.featured)).toBe(true);
+
+    const cleared = await request(app.getHttpServer())
+      .patch(`${API}/properties/${target.id}/featured`)
+      .set(bearer(admin.token))
+      .send({ featured: false });
+    expect(cleared.body.data).toEqual({ id: target.id, featured: false });
+    const asBuyer = await request(app.getHttpServer()).get(`${API}/admin/published`).set(bearer(buyer.token));
+    expectError(asBuyer, 403, 'FORBIDDEN');
+  });
+
   it('publishes OpenAPI 3 for every route, with bearer auth and the login envelope', async () => {
     const res = await request(app.getHttpServer()).get('/api/docs-json');
     expect(res.status).toBe(200);
@@ -579,6 +646,8 @@ const API_ROUTES = [
   'GET /api/v1/me/profile',
   'PATCH /api/v1/me/profile',
   'GET /api/v1/admin/stats',
+  'GET /api/v1/admin/insights',
+  'GET /api/v1/admin/published',
   'GET /api/v1/admin/moderation',
   'GET /api/v1/admin/users',
   'PATCH /api/v1/admin/users/:id/role',
