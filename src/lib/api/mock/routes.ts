@@ -1,7 +1,7 @@
 import type { Role } from "@/lib/domain/types";
 
 import { unauthorized } from "./http";
-import { adminStats, directory, moderationQueue, setRole } from "./handlers/admin";
+import { adminInsights, adminStats, directory, moderationQueue, publishedListings, setRole } from "./handlers/admin";
 import { login, me, signup } from "./handlers/auth";
 import {
   createProperty,
@@ -12,6 +12,7 @@ import {
   propertyBySlug,
   propertyCities,
   propertyStats,
+  setFeatured,
   similarProperties,
   transitionProperty,
   updateProperty,
@@ -53,6 +54,7 @@ export const routes: readonly Route[] = [
   { method: "POST", pattern: "/properties", auth: "required", roles: ["agent", "admin"], handler: createProperty },
   { method: "PATCH", pattern: "/properties/:id", auth: "required", roles: ["agent", "admin"], uuid: ["id"], handler: updateProperty },
   { method: "POST", pattern: "/properties/:id/transitions", auth: "required", roles: ["agent", "admin"], uuid: ["id"], handler: transitionProperty },
+  { method: "PATCH", pattern: "/properties/:id/featured", auth: "required", roles: ["admin"], uuid: ["id"], handler: setFeatured },
   { method: "POST", pattern: "/properties/:id/images", auth: "required", roles: ["agent", "admin"], uuid: ["id"], handler: uploadImage },
   { method: "DELETE", pattern: "/properties/:id/images/:imageId", auth: "required", roles: ["agent", "admin"], uuid: ["id", "imageId"], handler: deleteImage },
   { method: "POST", pattern: "/properties/:id/images/:imageId/cover", auth: "required", roles: ["agent", "admin"], uuid: ["id", "imageId"], handler: coverImage },
@@ -72,6 +74,8 @@ export const routes: readonly Route[] = [
   { method: "PATCH", pattern: "/me/profile", auth: "required", roles: ["buyer", "agent", "admin"], handler: updateProfile },
 
   { method: "GET", pattern: "/admin/stats", auth: "required", roles: ["admin"], handler: adminStats },
+  { method: "GET", pattern: "/admin/insights", auth: "required", roles: ["admin"], handler: adminInsights },
+  { method: "GET", pattern: "/admin/published", auth: "required", roles: ["admin"], handler: publishedListings },
   { method: "GET", pattern: "/admin/moderation", auth: "required", roles: ["admin"], handler: moderationQueue },
   { method: "GET", pattern: "/admin/users", auth: "required", roles: ["admin"], handler: directory },
   { method: "PATCH", pattern: "/admin/users/:id/role", auth: "required", roles: ["admin"], uuid: ["id"], handler: setRole },

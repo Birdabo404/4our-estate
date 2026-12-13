@@ -31,7 +31,7 @@ function isDocsPath(path: string): boolean {
 export function configureApp(app: INestApplication): void {
   const express = app as NestExpressApplication;
   const config = app.get(ConfigService);
-  if (process.env.NODE_ENV === 'production' || process.env.RENDER === 'true') {
+  if (config.getOrThrow<boolean>('TRUST_PROXY')) {
     express.set('trust proxy', 1);
   }
   express.use((req: Request, res: Response, next: NextFunction) => {
@@ -42,7 +42,7 @@ export function configureApp(app: INestApplication): void {
     apiHelmet(req, res, next);
   });
   express.enableCors({
-    origin: config.getOrThrow<string>('CORS_ORIGIN'),
+    origin: config.getOrThrow<string[]>('CORS_ORIGIN'),
     credentials: true,
   });
   express.setGlobalPrefix('api/v1');

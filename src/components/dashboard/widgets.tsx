@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { CountUp, type CountFormat } from "@/components/motion/count-up";
 import { cn } from "@/lib/cn";
+import type { InquiryStatus, ListingStatus } from "@/lib/domain/types";
 
 type StatTone = "paper" | "accent" | "night" | "sky";
 
@@ -111,12 +112,33 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
 
 export type Segment = { label: string; value: number; swatch: string };
 
+export const LISTING_STATUS_SWATCH: Record<ListingStatus, { label: string; swatch: string }> = {
+  draft: { label: "Draft", swatch: "bg-ink/20" },
+  pending: { label: "In review", swatch: "bg-sun" },
+  published: { label: "Published", swatch: "bg-accent" },
+  sold: { label: "Sold", swatch: "bg-ink" },
+  archived: { label: "Archived", swatch: "bg-hatch bg-paper-sunken" },
+};
+
+export const INQUIRY_STATUS_SWATCH: Record<InquiryStatus, { label: string; swatch: string }> = {
+  new: { label: "New", swatch: "bg-accent" },
+  contacted: { label: "Contacted", swatch: "bg-sky-deep" },
+  closed: { label: "Closed", swatch: "bg-ink" },
+};
+
+export function statusSegments<K extends string>(
+  swatches: Record<K, { label: string; swatch: string }>,
+  count: (key: K) => number,
+): Segment[] {
+  return (Object.keys(swatches) as K[]).map((key) => ({ label: swatches[key].label, value: count(key), swatch: swatches[key].swatch }));
+}
+
 /** One horizontal bar split by share, with a legend that doubles as the data table. */
 export function StackedBar({ segments, label }: { segments: readonly Segment[]; label: string }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const summary = segments.map((s) => `${s.label} ${s.value}`).join(", ");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div role="img" aria-label={`${label}: ${summary}`} className="flex h-11 gap-0.5 overflow-hidden rounded-md bg-paper-sunken p-0.5 ring-1 ring-ink/10">
         {total === 0 ? (
           <span className="bg-hatch flex-1 rounded-[0.3rem]" />
@@ -128,7 +150,7 @@ export function StackedBar({ segments, label }: { segments: readonly Segment[]; 
             ))
         )}
       </div>
-      <ul className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-x-6 @[17rem]:grid-cols-2 @[32rem]:grid-cols-3">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3 border-b border-dashed border-ink/15 py-2 font-mono text-[0.75rem]">
             <span className="flex min-w-0 items-center gap-2 text-ink-soft">
@@ -177,7 +199,11 @@ export function BarChart({ bars, label, height = "h-48" }: { bars: readonly Bar[
       </div>
       <figcaption className="flex gap-2 px-1 sm:gap-3" aria-hidden>
         {bars.map((bar) => (
-          <span key={bar.key} className="min-w-0 flex-1 truncate text-center font-mono text-[0.6875rem] text-ink-muted">
+          <span
+            key={bar.key}
+            title={bar.title ?? bar.label}
+            className="line-clamp-2 min-w-0 flex-1 text-center font-mono text-[0.6875rem] leading-tight text-ink-muted hyphens-manual"
+          >
             {bar.label}
           </span>
         ))}

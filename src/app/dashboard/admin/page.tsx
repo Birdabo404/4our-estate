@@ -5,38 +5,60 @@ import Link from "next/link";
 
 import { firstName, greeting } from "@/components/dashboard/copy";
 import { ROLE_LABEL } from "@/components/dashboard/nav";
-import { BarChart, Card, CardLink, DataTable, EmptyNote, MeterRow, type Segment, StackedBar, StatCard } from "@/components/dashboard/widgets";
+import {
+  BarChart,
+  Card,
+  CardLink,
+  DataTable,
+  EmptyNote,
+  INQUIRY_STATUS_SWATCH,
+  LISTING_STATUS_SWATCH,
+  MeterRow,
+  type Segment,
+  StackedBar,
+  StatCard,
+  statusSegments,
+} from "@/components/dashboard/widgets";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { PROPERTY_TYPE_LABEL } from "@/components/listings/filters";
+import { LISTING_TYPE_LABEL, PROPERTY_TYPE_LABEL } from "@/components/listings/filters";
 import { ButtonLink } from "@/components/ui/button";
-import { getAdminStats, listModerationQueue, listUsers } from "@/lib/data/admin";
-import { listCities } from "@/lib/data/properties";
+import { getAdminInsights, getAdminStats, listModerationQueue, listUsers } from "@/lib/data/admin";
 import { requireRole } from "@/lib/data/viewer";
-import type { Role } from "@/lib/domain/types";
+import { PROPERTY_TYPES, type PropertyType, type Role } from "@/lib/domain/types";
 import { formatListingPrice, formatRelativeDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Admin" };
+
+// Soft hyphens let the long names break across two lines under narrow bars.
+const TYPE_AXIS_LABEL: Record<PropertyType, string> = {
+  house: "House",
+  condominium: "Condo",
+  townhouse: "Town\u00ADhouse",
+  villa: "Villa",
+  penthouse: "Pent\u00ADhouse",
+  lot: "Lot",
+};
 
 const ROLE_SWATCH: Record<Role, string> = { buyer: "bg-sky-deep", agent: "bg-accent", admin: "bg-ink" };
 
 export default async function AdminHomePage() {
   const member = await requireRole("admin");
-  const [stats, queue, users, cities] = await Promise.all([getAdminStats(), listModerationQueue(), listUsers(), listCities()]);
+  const [stats, insights, queue, users] = await Promise.all([getAdminStats(), getAdminInsights(), listModerationQueue(), listUsers()]);
 
-  const other = Math.max(0, stats.listingCount - stats.pendingCount - stats.publishedCount);
-  const catalog: Segment[] = [
-    { label: "Published", value: stats.publishedCount, swatch: "bg-accent" },
-    { label: "In review", value: stats.pendingCount, swatch: "bg-sun" },
-    { label: "Draft, sold, archived", value: other, swatch: "bg-hatch bg-paper-sunken" },
+  const catalog = statusSegments(LISTING_STATUS_SWATCH, (status) => insights.listingsByStatus[status]);
+  const inquiryMix = statusSegments(INQUIRY_STATUS_SWATCH, (status) => insights.inquiriesByStatus[status]);
+  const offers: Segment[] = [
+    { label: LISTING_TYPE_LABEL.sale, value: insights.listingsByOffer.sale, swatch: "bg-ink" },
+    { label: LISTING_TYPE_LABEL.rent, value: insights.listingsByOffer.rent, swatch: "bg-sky-deep" },
   ];
   const roles: Segment[] = (["buyer", "agent", "admin"] as const).map((role) => ({
     label: `${ROLE_LABEL[role]}s`,
     value: users.filter((u) => u.role === role).length,
     swatch: ROLE_SWATCH[role],
   }));
-  const answered = stats.inquiryCount - stats.newInquiryCount;
-  const answeredShare = stats.inquiryCount ? Math.round((answered / stats.inquiryCount) * 100) : 0;
-  const topCities = [...cities].sort((a, b) => b.count - a.count).slice(0, 8);
+  const inquiryTotal = inquiryMix.reduce((sum, s) => sum + s.value, 0);
+  const answeredShare = inquiryTotal ? Math.round(((inquiryTotal - insights.inquiriesByStatus.new) / inquiryTotal) * 100) : 0;
+  const topCities = insights.listingsByCity.slice(0, 8);
   const newest = [...users].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
   const agents = users.filter((u) => u.role === "agent");
   const agencies = new Map<string, number>();
@@ -88,12 +110,20 @@ export default async function AdminHomePage() {
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
-        <Card title="Live homes per city" kicker="published only" className="lg:col-span-7">
-          {topCities.length === 0 ? (
-            <EmptyNote>No published homes yet.</EmptyNote>
-          ) : (
-            <BarChart label="Live homes per city" height="h-64" bars={topCities.map((c) => ({ key: c.name, label: c.name, value: c.count }))} />
-          )}
+        <Card title="Listings by type" kicker="every status" className="lg:col-span-7" bodyClassName="flex flex-col gap-5">
+          <BarChart
+            label="Listings by type"
+            bars={PROPERTY_TYPES.map((type) => ({
+              key: type,
+              label: TYPE_AXIS_LABEL[type],
+              title: PROPERTY_TYPE_LABEL[type],
+              value: insights.listingsByType[type],
+            }))}
+          />
+          <div className="border-t border-dashed border-ink/15 pt-4">
+            <p className="mb-3 text-micro uppercase text-ink-muted">Sale or lease</p>
+            <StackedBar segments={offers} label="Listings by offer" />
+          </div>
         </Card>
         <Card title="Inquiry handling" kicker="all time" className="lg:col-span-5" bodyClassName="flex flex-col gap-6">
           <div className="flex items-end justify-between gap-4">
@@ -103,9 +133,7 @@ export default async function AdminHomePage() {
             </p>
             <p className="max-w-[18ch] text-right text-[0.8125rem] text-ink-soft">of inquiries have had a first reply from the agent.</p>
           </div>
-          <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-[3px] bg-paper-sunken">
-            <span className="rounded-[2px] bg-positive" style={{ width: `${answeredShare}%` }} />
-          </div>
+          <StackedBar segments={inquiryMix} label="Inquiries by status" />
           <div className="flex flex-col gap-1 border-t border-dashed border-ink/15 pt-3">
             <p className="text-micro uppercase text-ink-muted">Agents by agency</p>
             {agencyRows.map(([agency, count]) => (
@@ -114,6 +142,23 @@ export default async function AdminHomePage() {
           </div>
         </Card>
       </div>
+
+      <Card title="Listings per city" kicker={`every status, top ${topCities.length}`} className="mt-3">
+        {topCities.length === 0 ? (
+          <EmptyNote>No listings yet.</EmptyNote>
+        ) : (
+          <>
+            <div className="hidden sm:block">
+              <BarChart label="Listings per city" height="h-56" bars={topCities.map((c) => ({ key: c.city, label: c.city, value: c.count }))} />
+            </div>
+            <div className="flex flex-col gap-1 sm:hidden">
+              {topCities.map((c) => (
+                <MeterRow key={c.city} label={c.city} value={c.count} max={topCities[0]?.count ?? 1} />
+              ))}
+            </div>
+          </>
+        )}
+      </Card>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
         <Card title="Review queue" kicker={`${queue.length} waiting`} className="lg:col-span-7" action={<CardLink href="/dashboard/admin/moderation">Moderate</CardLink>}>

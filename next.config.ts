@@ -17,6 +17,13 @@ function uploadsPattern(): RemotePattern | null {
 
 const deployedUploads = uploadsPattern();
 
+function apiIsLoopback(): boolean {
+  const raw = process.env.API_URL;
+  if (!raw) return true;
+  const { hostname } = new URL(raw);
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   experimental: {
@@ -25,7 +32,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    // A production build pointed at a local API still has to optimize that API's uploads.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" || apiIsLoopback(),
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "http", hostname: "localhost", port: "4000", pathname: "/uploads/**" },

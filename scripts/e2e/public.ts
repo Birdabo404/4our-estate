@@ -9,9 +9,10 @@
  * other work, so it only adds uniquely addressed inquiries and restores any
  * favorite it toggles.
  */
-import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { type Browser, type BrowserContext, chromium, expect, type Page } from "@playwright/test";
+
+import { runSql } from "./sql";
 
 const BASE = baseUrl();
 const REDUX_SHOTS = "/tmp/shots/redux";
@@ -380,11 +381,7 @@ async function main() {
 function cleanupInquiries() {
   if (inquiryEmails.length === 0) return;
   const list = inquiryEmails.map((email) => `'${email.replaceAll("'", "''")}'`).join(", ");
-  execFileSync(
-    "docker",
-    ["exec", "estate-postgres", "psql", "-U", "estate", "-d", "estate", "-c", `DELETE FROM inquiries WHERE email IN (${list});`],
-    { stdio: "inherit" },
-  );
+  runSql(`DELETE FROM inquiries WHERE email IN (${list});`);
   console.log(`cleanup removed ${inquiryEmails.length} inquiries`);
 }
 

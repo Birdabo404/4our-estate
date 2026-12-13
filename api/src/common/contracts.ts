@@ -34,6 +34,7 @@ export const ERROR_CODES = [
   'CONFLICT',
   'TOO_MANY_REQUESTS',
   'BAD_REQUEST',
+  'SERVICE_UNAVAILABLE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -140,6 +141,14 @@ export type AdminStats = {
   publishedCount: number;
   inquiryCount: number;
   newInquiryCount: number;
+};
+
+export type AdminInsights = {
+  listingsByStatus: Record<ListingStatus, number>;
+  listingsByType: Record<PropertyType, number>;
+  listingsByOffer: Record<ListingType, number>;
+  listingsByCity: { city: string; count: number }[];
+  inquiriesByStatus: Record<InquiryStatus, number>;
 };
 
 export type Profile = {

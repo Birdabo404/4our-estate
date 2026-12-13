@@ -198,6 +198,16 @@ export function parseInquiryStatus(value: unknown): InquiryStatus {
   return oneOf(value, INQUIRY_STATUSES, "status");
 }
 
+export function parseFeatured(value: unknown): boolean {
+  const record = asRecord(value);
+  const fields = unknownFields(record, ["featured"]);
+  const raw = record.featured;
+  const featured = raw === true || raw === "true" ? true : raw === false || raw === "false" ? false : null;
+  if (featured === null) fields.featured = "Choose whether the listing is featured.";
+  if (Object.keys(fields).length > 0 || featured === null) validation(fields);
+  return featured;
+}
+
 export function parseTransition(value: unknown): ListingStatus {
   return oneOf(value, LISTING_STATUSES, "to");
 }

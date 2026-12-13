@@ -59,6 +59,11 @@ export const transitionSchema = z.object({
   to: z.enum(LISTING_STATUSES),
 });
 
+export const featuredSchema = z.object({
+  id: z.uuid({ error: "Choose a listing." }),
+  featured: z.enum(["true", "false"], { error: "Choose whether the listing is featured." }).transform((value) => value === "true"),
+});
+
 export const imageMetaSchema = z.object({
   propertyId: z.uuid({ error: "Choose a listing." }),
   alt: z.string().trim().min(3, { error: "Describe the photo." }).max(300),
@@ -114,6 +119,13 @@ export function readTransition(formData: FormData) {
   return {
     id: formData.get("id"),
     to: formData.get("to"),
+  };
+}
+
+export function readFeatured(formData: FormData) {
+  return {
+    id: formData.get("id"),
+    featured: formData.get("featured"),
   };
 }
 

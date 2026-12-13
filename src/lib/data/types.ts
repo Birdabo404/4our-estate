@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/domain/types";
+import type { InquiryStatus, ListingStatus, ListingType, PropertyType, Role } from "@/lib/domain/types";
 
 export type CityCount = {
   name: string;
@@ -20,6 +20,14 @@ export type DirectoryUser = {
   phone: string | null;
   agency: string | null;
   createdAt: string;
+};
+
+export type AdminInsights = {
+  listingsByStatus: Record<ListingStatus, number>;
+  listingsByType: Record<PropertyType, number>;
+  listingsByOffer: Record<ListingType, number>;
+  listingsByCity: { city: string; count: number }[];
+  inquiriesByStatus: Record<InquiryStatus, number>;
 };
 
 export type AdminStats = {

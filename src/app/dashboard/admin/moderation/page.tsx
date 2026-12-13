@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 
 import { firstName } from "@/components/dashboard/copy";
+import { FeaturedToggle } from "@/components/dashboard/featured-toggle";
 import { ListingMoves } from "@/components/dashboard/listing-moves";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { Card, CardLink, DataTable, EmptyNote } from "@/components/dashboard/widgets";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
-import { listModerationQueue } from "@/lib/data/admin";
+import { listModerationQueue, listPublishedForCuration } from "@/lib/data/admin";
+import { HOME_FEATURED_LIMIT } from "@/lib/data/properties";
 import { requireRole } from "@/lib/data/viewer";
 import type { PropertySummary } from "@/lib/domain/types";
 import { formatArea, formatListingPrice, formatLocation } from "@/lib/format";
@@ -68,16 +72,64 @@ function QueueItem({ property }: { property: PropertySummary }) {
   );
 }
 
+function FrontPage({ listings }: { listings: PropertySummary[] }) {
+  const featured = listings.filter((p) => p.featured).length;
+  return (
+    <Card
+      title="Front page"
+      kicker={`${featured} featured of ${listings.length} live`}
+      className="mt-6"
+      action={<CardLink href="/">Home page</CardLink>}
+    >
+      <p className="mb-4 max-w-[60ch] text-[0.8125rem] text-ink-soft">
+        Featured homes lead the home page, newest first, and the home page shows {HOME_FEATURED_LIMIT}. Rows stay in publish order here.
+      </p>
+      {listings.length === 0 ? (
+        <EmptyNote>No published listings yet. Publish one from the queue above.</EmptyNote>
+      ) : (
+        <DataTable head={["Home", "Type", "Price", "Front page"]}>
+          {listings.map((p) => (
+            <tr key={p.id}>
+              <td className="max-w-[20rem]">
+                <span className="flex items-center gap-3">
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-[0.25rem] bg-paper-sunken">
+                    {p.coverImage ? <Image src={p.coverImage.url} alt="" fill sizes="40px" unoptimized={localSrc(p.coverImage.url)} className="object-cover" /> : null}
+                  </span>
+                  <span className="min-w-0">
+                    <Link href={`/properties/${p.slug}`} className="block truncate text-small font-semibold text-ink hover:underline">
+                      {p.title}
+                    </Link>
+                    <span className="block truncate font-mono text-[0.6875rem] text-ink-muted">
+                      {p.neighborhood}, {p.city}
+                    </span>
+                  </span>
+                </span>
+              </td>
+              <td className="font-mono text-[0.75rem] uppercase text-ink-soft">{PROPERTY_TYPE_LABEL[p.propertyType]}</td>
+              <td className="tabular whitespace-nowrap text-small font-semibold">{formatListingPrice(p.pricePhp, p.listingType)}</td>
+              <td>
+                <span className="inline-flex justify-end">
+                  <FeaturedToggle id={p.id} title={p.title} featured={p.featured} />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      )}
+    </Card>
+  );
+}
+
 export default async function ModerationPage() {
   const member = await requireRole("admin");
-  const queue = await listModerationQueue();
+  const [queue, published] = await Promise.all([listModerationQueue(), listPublishedForCuration()]);
 
   return (
     <>
       <PageHeader
         eyebrow={firstName(member.fullName)}
         title="Moderation"
-        lede="Listings waiting for a decision. Publish one, or send it back to the agent as a draft."
+        lede="Listings waiting for a decision. Publish one, or send it back to the agent as a draft. Below the queue, choose which live homes lead the home page."
       />
       {queue.length === 0 ? (
         <EmptyState icon="listings" title="The queue is clear">
@@ -90,6 +142,7 @@ export default async function ModerationPage() {
           ))}
         </ul>
       )}
+      <FrontPage listings={published} />
     </>
   );
 }
