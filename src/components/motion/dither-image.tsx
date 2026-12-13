@@ -68,19 +68,14 @@ function dither(canvas: HTMLCanvasElement, img: HTMLImageElement, cell: number, 
   ctx.putImageData(frame, 0, 0);
 }
 
-export type DitherReveal = "hover" | "fade-top" | "always";
-
 /**
- * A photograph rendered through an ordered dither in two brand colours.
- * `hover` swaps to the real photo on hover or focus within the nearest
- * `.group`; `fade-top` keeps the photo below and lets it dissolve into dots
- * toward the top edge; `always` stays dithered.
+ * A photograph rendered through an ordered dither in two brand colours, for
+ * decorative fields only. Real estate photography is always shown as shot.
  */
 export function DitherImage({
   src,
   alt,
   sizes,
-  reveal = "hover",
   ink = "#151411",
   paper = "#cfe9f1",
   cell = 3,
@@ -92,7 +87,6 @@ export function DitherImage({
   src: string;
   alt: string;
   sizes: string;
-  reveal?: DitherReveal;
   ink?: string;
   paper?: string;
   /** CSS pixels per dither dot. */
@@ -136,14 +130,7 @@ export function DitherImage({
       <canvas
         ref={canvas}
         aria-hidden
-        data-reveal={reveal}
-        className={cn(
-          "absolute inset-0 size-full opacity-0 [image-rendering:pixelated] data-[ready=true]:opacity-100",
-          "transition-opacity duration-500 ease-settle",
-          reveal === "hover" &&
-            "data-[ready=true]:group-hover:opacity-0 data-[ready=true]:group-focus-visible:opacity-0 data-[ready=true]:group-focus-within:opacity-0 pointer-coarse:[mask-image:linear-gradient(180deg,#000_0%,#000_18%,transparent_55%)]",
-          reveal === "fade-top" && "[mask-image:linear-gradient(180deg,#000_0%,#000_22%,transparent_62%)]",
-        )}
+        className="absolute inset-0 size-full opacity-0 transition-opacity duration-500 ease-settle [image-rendering:pixelated] data-[ready=true]:opacity-100"
       />
     </div>
   );

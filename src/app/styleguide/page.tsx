@@ -205,7 +205,7 @@ export default function StyleguidePage() {
                 {[
                   ["Readable first", "Grotesk headings, plain copy, mono for numbers. No type that is only there to look expensive."],
                   ["Show the data", "Specs, prices, counts and coordinates sit in the open, in tables and tags, so buyers can compare."],
-                  ["Light touch motion", "Hover states, a ticker, a dither that clears to the photo. Nothing loops for attention."],
+                  ["Light touch motion", "Hover states, a ticker, a slow zoom on place photos. Nothing loops for attention."],
                 ].map(([title, body], i) => (
                   <Reveal as="li" index={i} key={title} className="flex flex-col gap-3 rounded-panel bg-paper-raised p-6 ring-1 ring-ink/10">
                     <span className="grid size-8 place-items-center rounded-[0.3rem] bg-accent font-mono text-small font-semibold text-ink">{i + 1}</span>

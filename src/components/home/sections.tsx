@@ -4,7 +4,6 @@ import Link from "next/link";
 import { SaveableCard } from "@/components/favorites/saveable-card";
 import { PROPERTY_TYPE_LABEL } from "@/components/listings/filters";
 import { CountUp } from "@/components/motion/count-up";
-import { DitherImage } from "@/components/motion/dither-image";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Price } from "@/components/property/price";
@@ -256,17 +255,9 @@ export function AgentInvitation({ photo }: { photo: Photo }) {
               </div>
             </div>
           </div>
-          <DitherImage
-            src={photoUrl(photo, 1400)}
-            alt={photo.alt}
-            sizes="(min-width: 1024px) 40vw, 100vw"
-            reveal="always"
-            ink="#151411"
-            paper="#ff5a1f"
-            cell={3}
-            contrast={1.4}
-            className="min-h-[18rem] lg:col-span-5"
-          />
+          <div className="relative min-h-[18rem] overflow-hidden bg-ink lg:col-span-5">
+            <Image src={photoUrl(photo, 1400)} alt={photo.alt} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
+          </div>
         </div>
       </Container>
     </section>
