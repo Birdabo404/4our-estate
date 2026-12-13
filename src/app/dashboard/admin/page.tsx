@@ -24,10 +24,20 @@ import { LISTING_TYPE_LABEL, PROPERTY_TYPE_LABEL } from "@/components/listings/f
 import { ButtonLink } from "@/components/ui/button";
 import { getAdminInsights, getAdminStats, listModerationQueue, listUsers } from "@/lib/data/admin";
 import { requireRole } from "@/lib/data/viewer";
-import { PROPERTY_TYPES, type Role } from "@/lib/domain/types";
+import { PROPERTY_TYPES, type PropertyType, type Role } from "@/lib/domain/types";
 import { formatListingPrice, formatRelativeDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Admin" };
+
+// Soft hyphens let the long names break across two lines under narrow bars.
+const TYPE_AXIS_LABEL: Record<PropertyType, string> = {
+  house: "House",
+  condominium: "Condo",
+  townhouse: "Town\u00ADhouse",
+  villa: "Villa",
+  penthouse: "Pent\u00ADhouse",
+  lot: "Lot",
+};
 
 const ROLE_SWATCH: Record<Role, string> = { buyer: "bg-sky-deep", agent: "bg-accent", admin: "bg-ink" };
 
@@ -91,7 +101,7 @@ export default async function AdminHomePage() {
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card title="Catalog by status" kicker={`${stats.listingCount} listings`} action={<CardLink href="/dashboard/admin/moderation">Moderate</CardLink>}>
+        <Card title="Catalog by status" kicker={`${stats.listingCount} listings`}>
           <StackedBar segments={catalog} label="Listings by status" />
         </Card>
         <Card title="Members by role" kicker={`${users.length} accounts`} action={<CardLink href="/dashboard/admin/users">Directory</CardLink>}>
@@ -103,7 +113,12 @@ export default async function AdminHomePage() {
         <Card title="Listings by type" kicker="every status" className="lg:col-span-7" bodyClassName="flex flex-col gap-5">
           <BarChart
             label="Listings by type"
-            bars={PROPERTY_TYPES.map((type) => ({ key: type, label: PROPERTY_TYPE_LABEL[type], value: insights.listingsByType[type] }))}
+            bars={PROPERTY_TYPES.map((type) => ({
+              key: type,
+              label: TYPE_AXIS_LABEL[type],
+              title: PROPERTY_TYPE_LABEL[type],
+              value: insights.listingsByType[type],
+            }))}
           />
           <div className="border-t border-dashed border-ink/15 pt-4">
             <p className="mb-3 text-micro uppercase text-ink-muted">Sale or lease</p>
@@ -132,7 +147,16 @@ export default async function AdminHomePage() {
         {topCities.length === 0 ? (
           <EmptyNote>No listings yet.</EmptyNote>
         ) : (
-          <BarChart label="Listings per city" height="h-56" bars={topCities.map((c) => ({ key: c.city, label: c.city, value: c.count }))} />
+          <>
+            <div className="hidden sm:block">
+              <BarChart label="Listings per city" height="h-56" bars={topCities.map((c) => ({ key: c.city, label: c.city, value: c.count }))} />
+            </div>
+            <div className="flex flex-col gap-1 sm:hidden">
+              {topCities.map((c) => (
+                <MeterRow key={c.city} label={c.city} value={c.count} max={topCities[0]?.count ?? 1} />
+              ))}
+            </div>
+          </>
         )}
       </Card>
 

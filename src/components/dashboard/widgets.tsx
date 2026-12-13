@@ -138,7 +138,7 @@ export function StackedBar({ segments, label }: { segments: readonly Segment[]; 
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const summary = segments.map((s) => `${s.label} ${s.value}`).join(", ");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div role="img" aria-label={`${label}: ${summary}`} className="flex h-11 gap-0.5 overflow-hidden rounded-md bg-paper-sunken p-0.5 ring-1 ring-ink/10">
         {total === 0 ? (
           <span className="bg-hatch flex-1 rounded-[0.3rem]" />
@@ -150,7 +150,7 @@ export function StackedBar({ segments, label }: { segments: readonly Segment[]; 
             ))
         )}
       </div>
-      <ul className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-x-6 @[17rem]:grid-cols-2 @[32rem]:grid-cols-3">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3 border-b border-dashed border-ink/15 py-2 font-mono text-[0.75rem]">
             <span className="flex min-w-0 items-center gap-2 text-ink-soft">
@@ -199,7 +199,11 @@ export function BarChart({ bars, label, height = "h-48" }: { bars: readonly Bar[
       </div>
       <figcaption className="flex gap-2 px-1 sm:gap-3" aria-hidden>
         {bars.map((bar) => (
-          <span key={bar.key} className="min-w-0 flex-1 truncate text-center font-mono text-[0.6875rem] text-ink-muted">
+          <span
+            key={bar.key}
+            title={bar.title ?? bar.label}
+            className="line-clamp-2 min-w-0 flex-1 text-center font-mono text-[0.6875rem] leading-tight text-ink-muted hyphens-manual"
+          >
             {bar.label}
           </span>
         ))}
