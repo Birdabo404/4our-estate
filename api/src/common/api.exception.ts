@@ -38,3 +38,7 @@ export function badRequest(message: string, fields?: Record<string, string>): Ap
 export function tooMany(message: string): ApiException {
   return new ApiException(429, 'TOO_MANY_REQUESTS', message);
 }
+
+export function unavailable(message: string): ApiException {
+  return new ApiException(503, 'SERVICE_UNAVAILABLE', message);
+}
