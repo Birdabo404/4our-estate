@@ -68,8 +68,14 @@ export class AdminService {
     const rows = await this.prisma.property.findMany({
       where: { status: 'published' },
       include: summaryInclude,
-      orderBy: [{ featured: 'desc' }, { publishedAt: 'desc' }],
     });
+    const time = (value: Date | null) => value?.getTime() ?? Number.POSITIVE_INFINITY;
+    rows.sort(
+      (left, right) =>
+        Number(right.featured) - Number(left.featured) ||
+        time(right.publishedAt) - time(left.publishedAt) ||
+        (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0),
+    );
     return rows.map((row) => toSummary(row as SummaryRow));
   }
 
