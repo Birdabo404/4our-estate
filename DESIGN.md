@@ -125,7 +125,7 @@ Rules:
 
 ## Dither and ASCII
 
-- **`DitherImage`** (`src/components/motion/dither-image.tsx`) redraws a photo through an 8×8 Bayer threshold map onto a canvas in two colours (by default `sky-deep` ink on sky). `reveal` controls how the real photo shows through: `hover` wipes the dither away on hover (touch screens keep a top fade instead), `fade-top` keeps the photo at the bottom, and `always` keeps the dither. The `<Image>` underneath is always rendered, so alt text, sizing and no-JS all work. Use it on place tiles and auth panels, never on a listing's own photos.
+- **`DitherImage`** (`src/components/motion/dither-image.tsx`) redraws a photo through an 8×8 Bayer threshold map onto a canvas in two colours. The `<Image>` underneath is always rendered, so sizing and no-JS still work. It is for decorative fields only, such as the footer's sea horizon. Homes, places, the hero and the auth panels show their photographs as shot, never behind dither.
 - **`AsciiPlan`** draws a two-bedroom plan in box characters on night, with rooms in on-night, dimensions in orange and the pool in sky. The `<pre>` is `aria-hidden` and the caption carries the meaning.
 - **`Stamp`** is a rotating circular text badge on the hero. It stops under reduced motion.
 
@@ -194,7 +194,8 @@ Further rules:
 ## Imagery
 
 - **Subjects.** Tropical modern residences, timber, stone, water and deep eaves. Look for daylight and dusk, warm interiors and lived-in calm. Avoid North American suburbs, McMansions, generic apartment blocks and empty white-box stock.
-- **Treatment.** Never filter or tint a listing's own photographs. Dither belongs to place tiles and decorative panels only.
+- **Treatment.** Never filter, tint or dither real estate photography: listings, place tiles, the hero and auth panels all show the photo in full colour on load. Labels over a photo sit on solid ink or paper pills. Dither belongs to decorative fields that carry no property, such as the footer horizon.
+- **Hover.** Photo tiles answer hover with a slow 3% zoom and a small arrow nudge, both off under reduced motion. Never hide a photo until hover.
 - **Sizes.** Always pass `sizes`. Pass `preload` only for the single above-the-fold image. Next 16 deprecates `priority` in favour of `preload`.
 - **Missing images** fall back to a sunken well with the monogram, never a broken icon.
 - **Alt text** describes the place, for example "A dark timber house glowing at dusk beneath an old acacia tree". Never "image of property".
@@ -220,7 +221,7 @@ Further rules:
 | Show prices, areas and counts plainly, in mono or condensed figures | Hide data behind hover or vague copy |
 | Use one highlighted word per headline | Highlight whole headlines or use italics |
 | Use Phosphor icons at `regular` or `bold` | Mix icon sets or use `thin` at small sizes |
-| Keep dither and ASCII decorative and labelled | Dither a listing's own photographs |
+| Keep dither and ASCII decorative and labelled | Dither, tint or hide any property or place photograph |
 | Use `motion.ts` eases and durations | Write `linear`, `ease-in-out` or a raw cubic-bezier |
 | Keep motion short and once per element | Loop animations beyond the ticker, stamp and live dot |
 | Use Bricolage, Hanken and JetBrains Mono | Use hairline Didones or Inter, Roboto, Arial |

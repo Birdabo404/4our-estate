@@ -1,9 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { Asterisk } from "@/components/home/stamp";
-import { DitherImage } from "@/components/motion/dither-image";
 import { Wordmark } from "@/components/motion/wordmark";
 import { cn } from "@/lib/cn";
 import { photoUrl, photosBy, type Photo } from "@/lib/photography/catalog";
@@ -34,18 +34,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="relative h-64 overflow-hidden bg-sky sm:h-80 lg:sticky lg:top-0 lg:h-dvh">
-        <DitherImage
-          src={photoUrl(scene.photo, 1800)}
-          alt={scene.photo.alt}
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          preload
-          reveal="fade-top"
-          paper="#cfe9f1"
-          ink="#1f5f7a"
-          cell={3}
-          className="absolute inset-0"
-        />
-        <div aria-hidden className="bg-grid absolute inset-0 [mask-image:linear-gradient(180deg,#000_0%,transparent_45%)]" />
+        <Image src={photoUrl(scene.photo, 1800)} alt={scene.photo.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" preload className="object-cover" />
         <p className="absolute left-5 top-5 rounded-[0.25rem] bg-paper-raised/90 px-2 py-1 font-mono text-[0.6875rem] text-ink-soft sm:left-10 sm:top-8 lg:left-12">
           {scene.photo.photographer} <span aria-hidden>/</span> unsplash
         </p>

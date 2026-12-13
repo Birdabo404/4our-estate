@@ -1,7 +1,6 @@
 import { ArrowUpRight } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import Link from "next/link";
-import { DitherImage } from "@/components/motion/dither-image";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Price } from "@/components/property/price";
 import { ButtonLink } from "@/components/ui/button";
@@ -101,17 +100,16 @@ export function HomeHero({
 
       <div className="relative mt-10 md:mt-14">
         <Container width="wide" className="relative">
-          <DitherImage
-            src={photoUrl(photo, 2400, 75)}
-            alt={photo.alt}
-            sizes="(min-width: 1536px) 1440px, 100vw"
-            preload
-            reveal="fade-top"
-            paper="#cfe9f1"
-            ink="#1f5f7a"
-            cell={3}
-            className="h-[22rem] rounded-t-panel sm:h-[26rem] lg:h-[30rem]"
-          />
+          <div className="relative h-[22rem] overflow-hidden rounded-t-panel bg-sky sm:h-[26rem] lg:h-[30rem]">
+            <Image
+              src={photoUrl(photo, 2400, 75)}
+              alt={photo.alt}
+              fill
+              sizes="(min-width: 1536px) 1440px, 100vw"
+              preload
+              className="object-cover"
+            />
+          </div>
           <p aria-hidden className="absolute bottom-24 right-8 hidden font-mono text-[0.6875rem] uppercase text-white/85 md:block lg:right-16">
             fig. 01 — a house that gets the light right
           </p>

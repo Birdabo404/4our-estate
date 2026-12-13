@@ -140,7 +140,6 @@ export function SiteFooter() {
             src={photoUrl(HORIZON, 1600)}
             alt=""
             sizes="100vw"
-            reveal="always"
             ink="#cfe9f1"
             paper="#1d44c8"
             cell={3}
