@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { chromium, type ConsoleMessage, type Page } from "@playwright/test";
+
+import { runSql } from "./sql";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = "/tmp/shots/fe-app";
@@ -34,6 +35,9 @@ function watch(page: Page) {
     const text = msg.text();
     if (ignore(text)) return;
     errors.push(`console: ${text}`);
+  });
+  page.on("response", (res) => {
+    if (res.status() >= 400) console.log(`http ${res.status()} ${res.request().method()} ${res.url()} (on ${page.url()})`);
   });
   page.on("pageerror", (err) => {
     if (ignore(err.message)) return;
@@ -86,23 +90,15 @@ function sqlText(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
-function psql(statement: string) {
-  execFileSync(
-    "docker",
-    ["exec", "estate-postgres", "psql", "-U", "estate", "-d", "estate", "-v", "ON_ERROR_STOP=1", "-c", statement],
-    { stdio: "inherit" },
-  );
-}
-
 async function cleanup() {
   const emails = [buyerEmail, agentSignupEmail].map(sqlText).join(", ");
   if (created.propertyId) {
     const id = sqlText(created.propertyId);
-    psql(`DELETE FROM inquiries WHERE "propertyId" = ${id};`);
-    psql(`DELETE FROM properties WHERE id = ${id};`);
+    runSql(`DELETE FROM inquiries WHERE "propertyId" = ${id};`);
+    runSql(`DELETE FROM properties WHERE id = ${id};`);
     console.log(`cleanup removed property ${created.propertyId}`);
   }
-  psql(`DELETE FROM users WHERE email IN (${emails});`);
+  runSql(`DELETE FROM users WHERE email IN (${emails});`);
   console.log(`cleanup removed ${buyerEmail} and ${agentSignupEmail}`);
 }
 
@@ -220,6 +216,9 @@ async function main() {
     await signOut(page);
     await signIn(page, adminEmail, demoPassword);
     await page.waitForURL(/\/dashboard\/admin$/);
+    for (const chart of [/^Listings by status: Draft \d+/, /^Listings by type: House \d+/, /^Listings by offer:/, /^Inquiries by status: New \d+/, /^Listings per city:/]) {
+      await page.getByRole("img", { name: chart }).waitFor({ timeout: 15000 });
+    }
     await shot(page, "admin-overview");
     await page.goto(`${BASE}/dashboard/admin/users`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "People" }).waitFor();
@@ -231,6 +230,18 @@ async function main() {
     await shot(page, "admin-moderation");
     await pending.getByRole("button", { name: "Publish" }).click();
     await pending.waitFor({ state: "detached", timeout: 20000 });
+
+    await page.getByRole("heading", { name: "Front page" }).waitFor();
+    const feature = page.getByRole("button", { name: `Feature ${listingTitle} on the front page` });
+    await feature.click();
+    const unfeature = page.getByRole("button", { name: `Remove ${listingTitle} from the front page` });
+    await unfeature.waitFor({ timeout: 20000 });
+    if ((await unfeature.getAttribute("aria-pressed")) !== "true") throw new Error("The featured toggle did not report pressed.");
+    await shot(page, "admin-front-page", async () => {
+      await unfeature.scrollIntoViewIfNeeded();
+    });
+    await unfeature.click();
+    await feature.waitFor({ timeout: 20000 });
 
     await signOut(page);
     await page.goto(`${BASE}/properties/${slug}`, { waitUntil: "networkidle" });
