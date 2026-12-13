@@ -565,7 +565,7 @@ describe('estate API', () => {
     expect(counts).toEqual([...counts].sort((left, right) => right - left));
   });
 
-  it('lets an admin feature a published listing and lists it first for curation', async () => {
+  it('lets an admin feature a published listing without moving it in the curation list', async () => {
     const target = await prisma.property.findFirstOrThrow({
       where: { status: 'published', featured: false },
       orderBy: { slug: 'asc' },
@@ -579,11 +579,12 @@ describe('estate API', () => {
 
     const published = await request(app.getHttpServer()).get(`${API}/admin/published`).set(bearer(admin.token));
     expectData(published);
-    const rows = published.body.data as { id: string; status: string; featured: boolean }[];
+    const rows = published.body.data as { id: string; status: string; featured: boolean; publishedAt: string }[];
+    expect(rows).toHaveLength(await prisma.property.count({ where: { status: 'published' } }));
     expect(rows.every((row) => row.status === 'published')).toBe(true);
     expect(rows.find((row) => row.id === target.id)?.featured).toBe(true);
-    const firstPlain = rows.findIndex((row) => !row.featured);
-    expect(rows.slice(firstPlain === -1 ? rows.length : firstPlain).every((row) => !row.featured)).toBe(true);
+    const times = rows.map((row) => Date.parse(row.publishedAt));
+    expect(times).toEqual([...times].sort((left, right) => right - left));
 
     const cleared = await request(app.getHttpServer())
       .patch(`${API}/properties/${target.id}/featured`)

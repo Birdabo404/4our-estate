@@ -72,7 +72,6 @@ export class AdminService {
     const time = (value: Date | null) => value?.getTime() ?? Number.POSITIVE_INFINITY;
     rows.sort(
       (left, right) =>
-        Number(right.featured) - Number(left.featured) ||
         time(right.publishedAt) - time(left.publishedAt) ||
         (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0),
     );

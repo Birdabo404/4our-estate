@@ -44,7 +44,6 @@ export const publishedListings: Handler = ({ store }) => {
     .filter((property) => property.status === "published")
     .sort(
       (left, right) =>
-        Number(right.featured) - Number(left.featured) ||
         compareIso(left.publishedAt, right.publishedAt, "desc") ||
         (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0),
     );

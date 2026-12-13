@@ -82,7 +82,7 @@ function FrontPage({ listings }: { listings: PropertySummary[] }) {
       action={<CardLink href="/">Home page</CardLink>}
     >
       <p className="mb-4 max-w-[60ch] text-[0.8125rem] text-ink-soft">
-        Featured homes lead the home page, newest first. The home page shows {HOME_FEATURED_LIMIT}. Only published listings appear there.
+        Featured homes lead the home page, newest first, and the home page shows {HOME_FEATURED_LIMIT}. Rows stay in publish order here.
       </p>
       {listings.length === 0 ? (
         <EmptyNote>No published listings yet. Publish one from the queue above.</EmptyNote>

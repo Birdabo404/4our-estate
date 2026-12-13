@@ -48,7 +48,7 @@ export class AdminController {
   }
 
   @ApiOperation({
-    summary: 'Admin only. List published listings, featured first, for front-page curation.',
+    summary: 'Admin only. List published listings, newest first, for front-page curation.',
   })
   @ApiEnvelope(PropertySummary, { array: true })
   @Get('published')
