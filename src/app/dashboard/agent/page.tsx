@@ -4,24 +4,28 @@ import Link from "next/link";
 
 import { firstName, greeting } from "@/components/dashboard/copy";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { BarChart, Card, CardLink, DataTable, EmptyNote, type Segment, StackedBar, StatCard } from "@/components/dashboard/widgets";
+import {
+  BarChart,
+  Card,
+  CardLink,
+  DataTable,
+  EmptyNote,
+  INQUIRY_STATUS_SWATCH,
+  LISTING_STATUS_SWATCH,
+  MeterRow,
+  StackedBar,
+  StatCard,
+  statusSegments,
+} from "@/components/dashboard/widgets";
 import { PROPERTY_TYPE_LABEL } from "@/components/listings/filters";
 import { ButtonLink } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { listAgentInquiries, listAgentListings } from "@/lib/data/agent";
 import { requireRole } from "@/lib/data/viewer";
-import type { Inquiry, ListingStatus, PropertySummary } from "@/lib/domain/types";
+import { PROPERTY_TYPES, type Inquiry, type PropertySummary } from "@/lib/domain/types";
 import { formatListingPrice, formatPhp, formatRelativeDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Agent desk" };
-
-const LISTING_SWATCH: Record<ListingStatus, { label: string; swatch: string }> = {
-  draft: { label: "Draft", swatch: "bg-ink/20" },
-  pending: { label: "In review", swatch: "bg-sun" },
-  published: { label: "Published", swatch: "bg-accent" },
-  sold: { label: "Sold", swatch: "bg-ink" },
-  archived: { label: "Archived", swatch: "bg-hatch bg-paper-sunken" },
-};
 
 function countBy<T, K extends string>(items: readonly T[], key: (item: T) => K): Map<K, number> {
   const counts = new Map<K, number>();
@@ -61,16 +65,10 @@ export default async function AgentHomePage() {
   const perListing = countBy(inquiries, (i: Inquiry) => i.propertyId);
   const published = statusCounts.get("published") ?? 0;
 
-  const pipeline: Segment[] = (Object.keys(LISTING_SWATCH) as ListingStatus[]).map((status) => ({
-    label: LISTING_SWATCH[status].label,
-    value: statusCounts.get(status) ?? 0,
-    swatch: LISTING_SWATCH[status].swatch,
-  }));
-  const inquiryMix: Segment[] = [
-    { label: "New", value: inquiryCounts.get("new") ?? 0, swatch: "bg-accent" },
-    { label: "Contacted", value: inquiryCounts.get("contacted") ?? 0, swatch: "bg-sky-deep" },
-    { label: "Closed", value: inquiryCounts.get("closed") ?? 0, swatch: "bg-ink" },
-  ];
+  const pipeline = statusSegments(LISTING_STATUS_SWATCH, (status) => statusCounts.get(status) ?? 0);
+  const inquiryMix = statusSegments(INQUIRY_STATUS_SWATCH, (status) => inquiryCounts.get(status) ?? 0);
+  const typeCounts = countBy(listings, (l) => l.propertyType);
+  const bookByType = PROPERTY_TYPES.map((type) => ({ type, count: typeCounts.get(type) ?? 0 })).filter((row) => row.count > 0);
   const ranked = [...listings]
     .filter((l) => l.status !== "archived")
     .sort((a, b) => (perListing.get(b.id) ?? 0) - (perListing.get(a.id) ?? 0) || b.pricePhp - a.pricePhp)
@@ -114,6 +112,14 @@ export default async function AgentHomePage() {
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="Listing pipeline" kicker={`${listings.length} listings`} action={<CardLink href="/dashboard/agent/listings">Manage</CardLink>}>
           <StackedBar segments={pipeline} label="Listings by status" />
+          {bookByType.length > 0 ? (
+            <div className="mt-4 flex flex-col gap-1 border-t border-dashed border-ink/15 pt-3">
+              <p className="text-micro uppercase text-ink-muted">By type</p>
+              {bookByType.map((row) => (
+                <MeterRow key={row.type} label={PROPERTY_TYPE_LABEL[row.type]} value={row.count} max={listings.length} />
+              ))}
+            </div>
+          ) : null}
         </Card>
         <Card title="Inquiry status" kicker={`${inquiries.length} inquiries`} action={<CardLink href="/dashboard/agent/inquiries">Reply</CardLink>}>
           <StackedBar segments={inquiryMix} label="Inquiries by status" />

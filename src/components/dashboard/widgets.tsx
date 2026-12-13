@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { CountUp, type CountFormat } from "@/components/motion/count-up";
 import { cn } from "@/lib/cn";
+import type { InquiryStatus, ListingStatus } from "@/lib/domain/types";
 
 type StatTone = "paper" | "accent" | "night" | "sky";
 
@@ -110,6 +111,27 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
 }
 
 export type Segment = { label: string; value: number; swatch: string };
+
+export const LISTING_STATUS_SWATCH: Record<ListingStatus, { label: string; swatch: string }> = {
+  draft: { label: "Draft", swatch: "bg-ink/20" },
+  pending: { label: "In review", swatch: "bg-sun" },
+  published: { label: "Published", swatch: "bg-accent" },
+  sold: { label: "Sold", swatch: "bg-ink" },
+  archived: { label: "Archived", swatch: "bg-hatch bg-paper-sunken" },
+};
+
+export const INQUIRY_STATUS_SWATCH: Record<InquiryStatus, { label: string; swatch: string }> = {
+  new: { label: "New", swatch: "bg-accent" },
+  contacted: { label: "Contacted", swatch: "bg-sky-deep" },
+  closed: { label: "Closed", swatch: "bg-ink" },
+};
+
+export function statusSegments<K extends string>(
+  swatches: Record<K, { label: string; swatch: string }>,
+  count: (key: K) => number,
+): Segment[] {
+  return (Object.keys(swatches) as K[]).map((key) => ({ label: swatches[key].label, value: count(key), swatch: swatches[key].swatch }));
+}
 
 /** One horizontal bar split by share, with a legend that doubles as the data table. */
 export function StackedBar({ segments, label }: { segments: readonly Segment[]; label: string }) {
