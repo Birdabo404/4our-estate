@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "@phosphor-icons/react/ssr";
+import Image from "next/image";
 import Link from "next/link";
 import { listingsHref } from "@/components/listings/filters";
-import { DitherImage } from "@/components/motion/dither-image";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { Container } from "@/components/ui/container";
@@ -23,36 +23,39 @@ function PlaceTile({ place, index, lead }: { place: Place; index: number; lead: 
   return (
     <Link
       href={listingsHref({ city: place.city, sort: "newest", page: 1 })}
-      className="group relative flex h-full min-h-[15rem] flex-col overflow-hidden rounded-panel bg-sky ring-1 ring-ink/10 transition-[box-shadow] duration-300 ease-settle hover:shadow-block hover:ring-ink focus-visible:shadow-block"
+      className="group relative isolate flex h-full min-h-[15rem] flex-col overflow-hidden rounded-panel bg-sky ring-1 ring-ink/10 transition-[box-shadow] duration-300 ease-settle hover:shadow-block hover:ring-ink focus-visible:shadow-block"
     >
-      <DitherImage
+      <Image
         src={photoUrl(place.photo, lead ? 1400 : 800)}
         alt={place.photo.alt}
-        sizes={lead ? "(min-width: 1024px) 48vw, 100vw" : "(min-width: 1024px) 24vw, (min-width: 640px) 50vw, 100vw"}
-        reveal="hover"
-        cell={lead ? 5 : 4}
-        ink="#1f5f7a"
-        contrast={1.1}
-        className="absolute inset-0"
+        fill
+        sizes={lead ? "(min-width: 1280px) 48vw, (min-width: 1024px) 64vw, 100vw" : "(min-width: 1280px) 24vw, (min-width: 1024px) 32vw, (min-width: 640px) 50vw, 100vw"}
+        className="-z-10 object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-settle motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]"
       />
-      <div className="relative flex items-start justify-between gap-3 p-3">
+      <div className="flex items-start justify-between gap-3 p-3">
         <span className="rounded-[0.25rem] bg-ink px-2 py-1 font-mono text-[0.6875rem] text-paper">[{String(index + 1).padStart(2, "0")}]</span>
-        <span className="rounded-[0.25rem] bg-paper-raised/90 px-2 py-1 font-mono text-[0.6875rem] text-ink-soft">{coordinate(place.lat, place.lng)}</span>
-      </div>
-      <div className="relative mt-auto flex items-end justify-between gap-3 bg-paper-raised p-4">
-        <div className="min-w-0">
-          <h3 className={cn("truncate font-display font-semibold", lead ? "text-heading" : "text-title")}>{place.name}</h3>
-          <p className="truncate text-small text-ink-muted">{place.note}</p>
-        </div>
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="tabular rounded-[0.25rem] bg-sky px-2 py-1 font-mono text-[0.75rem] text-ink">{homes(place.count)}</span>
-          <span
-            aria-hidden
-            className="grid size-8 place-items-center rounded-md bg-ink text-paper transition-colors duration-300 ease-settle group-hover:bg-accent group-hover:text-ink"
-          >
-            <ArrowUpRight size={15} weight="bold" />
-          </span>
+        <span className="tabular rounded-[0.25rem] bg-paper-raised/95 px-2 py-1 font-mono text-[0.6875rem] text-ink-soft shadow-hairline backdrop-blur-sm">
+          {coordinate(place.lat, place.lng)}
         </span>
+      </div>
+      <div className="mt-auto bg-paper-raised p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className={cn("min-w-0 text-balance font-display font-semibold", lead ? "text-heading" : "text-title")}>{place.name}</h3>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="tabular rounded-[0.25rem] bg-sky px-2 py-1 font-mono text-[0.75rem] text-ink">{homes(place.count)}</span>
+            <span
+              aria-hidden
+              className="grid size-8 place-items-center rounded-md bg-ink text-paper transition-colors duration-300 ease-settle group-hover:bg-accent group-hover:text-ink"
+            >
+              <ArrowUpRight
+                size={15}
+                weight="bold"
+                className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-settle motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
+              />
+            </span>
+          </span>
+        </div>
+        <p className="mt-1 truncate text-small text-ink-muted">{place.note}</p>
       </div>
     </Link>
   );
@@ -71,12 +74,11 @@ export function ExplorePlaces({ cities }: { cities: readonly CityCount[] }) {
             <SplitHeading as="h2" text="Start with *where* you want to wake up." className="max-w-[16ch] text-display-2" />
           </div>
           <p className="max-w-[40ch] text-body text-ink-soft md:col-span-4 md:col-start-9">
-            Every tile is a filter. Hover one to swap the dither for the real photo, then click through to the homes listed
-            there.
+            Every tile is a filter. Pick a place to see every home listed there, newest first.
           </p>
         </div>
 
-        <ul className="grid auto-rows-[15rem] gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+        <ul className="grid auto-rows-[15rem] gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
           {places.map((place, i) => (
             <Reveal as="li" key={place.city} index={i % 4} className={cn(i === 0 && "sm:col-span-2 sm:row-span-2")}>
               <PlaceTile place={place} index={i} lead={i === 0} />
