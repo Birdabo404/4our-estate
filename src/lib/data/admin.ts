@@ -4,7 +4,7 @@ import { apiFetch } from "@/lib/api/client";
 import type { PropertySummary } from "@/lib/domain/types";
 
 import { failLoad } from "./query";
-import type { AdminStats, DirectoryUser } from "./types";
+import type { AdminInsights, AdminStats, DirectoryUser } from "./types";
 import { requireRole } from "./viewer";
 
 export async function listModerationQueue(): Promise<PropertySummary[]> {
@@ -24,6 +24,26 @@ export async function listUsers(): Promise<DirectoryUser[]> {
     return Array.isArray(data) ? data : [];
   } catch (error) {
     return failLoad("users", error);
+  }
+}
+
+export async function listPublishedForCuration(): Promise<PropertySummary[]> {
+  await requireRole("admin");
+  try {
+    const { data } = await apiFetch<PropertySummary[]>("/admin/published");
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return failLoad("published listings", error);
+  }
+}
+
+export async function getAdminInsights(): Promise<AdminInsights> {
+  await requireRole("admin");
+  try {
+    const { data } = await apiFetch<AdminInsights>("/admin/insights");
+    return data;
+  } catch (error) {
+    return failLoad("insights", error);
   }
 }
 

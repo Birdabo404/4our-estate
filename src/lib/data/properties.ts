@@ -36,7 +36,9 @@ export async function listProperties(filters: ListingFilters): Promise<Page<Prop
   }
 }
 
-export async function getFeaturedProperties(limit = 4): Promise<PropertySummary[]> {
+export const HOME_FEATURED_LIMIT = 4;
+
+export async function getFeaturedProperties(limit = HOME_FEATURED_LIMIT): Promise<PropertySummary[]> {
   try {
     const { data } = await apiFetch<PropertySummary[]>(`/properties/featured?limit=${limit}`);
     return Array.isArray(data) ? data : [];

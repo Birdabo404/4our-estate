@@ -22,7 +22,7 @@ const INVITATION = photo("photo-1623298317883-6b70254edf31");
 
 export default async function HomePage() {
   const [featured, cities, stats, recent] = await Promise.all([
-    getFeaturedProperties(4),
+    getFeaturedProperties(),
     listCities(),
     getMarketStats(),
     listProperties({ sort: "newest", page: 1 }),
