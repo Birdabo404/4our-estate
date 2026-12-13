@@ -75,7 +75,7 @@ export function HomeHero({
               as="h1"
               trigger="mount"
               delay={0.1}
-              text="Homes that *fit*, from Makati to Siargao."
+              text="Homes that *fit*, from Luzon to Mindanao."
               className="max-w-[13ch] text-display-1 text-ink"
             />
             <p className="max-w-[46ch] text-lead text-ink-soft">
