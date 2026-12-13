@@ -3,6 +3,8 @@
 # The service spins down after 15 minutes without a request. The next request waits while it starts.
 # Free Postgres expires 30 days after creation. Render deletes it 14 days later unless you upgrade it.
 # A free web service has no shell and no one-off job. Seed from your machine after the first deploy. See docs/api.md.
+# Free Postgres has no backups. Run api/scripts/backup-db.sh on a schedule. See docs/backend.md.
+# To run api/Dockerfile instead, use runtime: docker with rootDir: api and drop the build and start commands.
 
 services:
   - type: web
@@ -22,7 +24,8 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
-      # CORS_ORIGIN is the Vercel URL of the Next.js app.
+      # CORS_ORIGIN is the Vercel URL of the Next.js app, e.g. https://4our-estate.vercel.app.
+      # List more origins separated by commas. No trailing slash needed.
       - key: CORS_ORIGIN
         sync: false
       # PUBLIC_API_ORIGIN is the Render service URL. No trailing slash.

@@ -6,7 +6,7 @@ Base URL: `http://localhost:4000/api/v1`.
 
 Every success body is `{ "data": T }`. A paginated list is `{ "data": T[], "meta": { "total", "page", "pageSize" } }`. Every error body is `{ "error": { "statusCode", "code", "message", "fields"? } }`. `fields` uses the DTO property names, one sentence each.
 
-`code` is one of `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `TOO_MANY_REQUESTS`, `BAD_REQUEST`, `INTERNAL`.
+`code` is one of `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `TOO_MANY_REQUESTS`, `BAD_REQUEST`, `SERVICE_UNAVAILABLE`, `INTERNAL`.
 
 Dates are ISO strings. Money is a JSON number of whole Philippine pesos. `publishedAt` uses `Date.toISOString()`, so a seeded instant looks like `2026-01-08T02:00:00.000Z`. A viewing date is `YYYY-MM-DD`.
 
@@ -36,7 +36,7 @@ npm run lint
 npx tsc --noEmit
 ```
 
-`npm run test:e2e` points `DATABASE_URL` at `estate_test`, applies migrations, truncates, seeds, and runs the HTTP suite. It does not touch the `estate` database.
+`npm run test:e2e` points `DATABASE_URL` at `estate_test`, applies migrations, truncates through Prisma, seeds, and runs the HTTP suite. It needs a reachable Postgres with that database, from `docker compose` or a local install, and does not touch the `estate` database.
 
 | Variable | Role |
 | --- | --- |
@@ -44,9 +44,10 @@ npx tsc --noEmit
 | `JWT_SECRET` | HMAC secret. At least 16 characters. The process exits if it is missing or short. |
 | `JWT_EXPIRES_IN` | Token lifetime. Default `7d`. |
 | `PORT` | HTTP port. Default `4000`. |
-| `CORS_ORIGIN` | Browser origin allowed to call the API. Default `http://localhost:3000`. |
+| `CORS_ORIGIN` | Browser origins allowed to call the API with credentials, separated by commas, for example `https://4our-estate.vercel.app,http://localhost:3000`. Trailing slashes are dropped. Default `http://localhost:3000`. |
 | `PUBLIC_API_ORIGIN` | Absolute origin written into uploaded image URLs. Default `http://localhost:4000`. No trailing slash. |
-| `SWAGGER_ENABLED` | Serves Swagger UI at `/api/docs` and the OpenAPI document at `/api/docs-json` when `true`. Default `true`. Set `false` to leave those routes unmounted. |
+| `SWAGGER_ENABLED` | Serves Swagger UI at `/api/docs` and the OpenAPI document at `/api/docs-json` when `true`. Default `true`, in production too. Set `false` to leave those routes unmounted. |
+| `TRUST_PROXY` | Sets Express `trust proxy` to 1 so `req.ip` and `req.protocol` come from the platform proxy. Defaults to `true` when `NODE_ENV=production`, `RENDER=true`, `RAILWAY_ENVIRONMENT`, or `FLY_APP_NAME` is set, otherwise `false`. |
 
 ## Interactive docs
 
@@ -204,6 +205,8 @@ Uploaded files are stored at `api/uploads/{userId}/{propertyId}/{uuid}.{ext}` an
 | GET | `/me/profile` | member | | profile, including read-only `role` |
 | PATCH | `/me/profile` | member | `{ fullName, phone?, avatarUrl?, agency?, licenseNo?, bio? }` | profile |
 | GET | `/admin/stats` | admin | | `AdminStats` |
+| GET | `/admin/insights` | admin | | `AdminInsights`: listing counts by status, type, offer, and top 10 cities; inquiry counts by status |
+| GET | `/admin/published` | admin | | published `PropertySummary[]`, newest first |
 | GET | `/admin/moderation` | admin | | pending `PropertySummary[]` |
 | GET | `/admin/users` | admin | | `DirectoryUser[]` |
 | PATCH | `/admin/users/:id/role` | admin | `{ role }` | `{ id, role }` |
@@ -333,7 +336,8 @@ An agent moving their own draft to `sold`:
 - Listing copy, phones, prices, and dates are checked with class-validator before a service runs. The database checks are a second boundary.
 - Image bytes are limited to 8 MB by multer and by `MaxFileSizeValidator`. `FileTypeValidator` allows JPEG, PNG, WebP, and AVIF.
 - Helmet is on. `crossOriginResourcePolicy` is `cross-origin` so the Next app on port 3000 can display `/uploads` files. CORS allows `CORS_ORIGIN` and credentials. `/api/docs` uses a looser content security policy so Swagger UI can load its scripts and styles. Every other route keeps Helmet's default policy.
-- In production, or when `RENDER=true`, the app sets `trust proxy` to 1. The throttler then uses the client address forwarded by Render.
+- When `TRUST_PROXY` is on (the default on Render, Railway, Fly.io, and under `NODE_ENV=production`), the app sets `trust proxy` to 1. The throttler then uses the client address forwarded by the platform proxy.
+- `GET /health` runs `SELECT 1` with a 3 second limit. A database that is down or slow returns `503` `SERVICE_UNAVAILABLE`, so the platform health check marks the instance unhealthy instead of hanging.
 - The inquiry email limit is a database count under an advisory lock, so two concurrent requests cannot both become the fifth send. The IP limits are in-memory and apply to one process.
 
 ## Demo accounts
