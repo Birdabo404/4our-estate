@@ -175,9 +175,25 @@ async function main(): Promise<void> {
     { name: "admin stats", path: "/admin/stats", token: "admin" },
     { name: "admin moderation", path: "/admin/moderation", token: "admin" },
     { name: "admin users", path: "/admin/users", token: "admin" },
+    { name: "admin insights", path: "/admin/insights", token: "admin" },
+    { name: "admin published", path: "/admin/published", token: "admin" },
     { name: "buyer admin stats", path: "/admin/stats", token: "buyer" },
+    { name: "agent admin insights", path: "/admin/insights", token: "agent" },
     { name: "guest agent listings", path: "/agent/listings" },
   ];
+  const curated = stableUuid("property:forbes-park-acacia-house");
+  authed.push(
+    { name: "feature as agent", method: "PATCH", path: `/properties/${curated}/featured`, json: { featured: true }, token: "agent" },
+    { name: "feature bad value", method: "PATCH", path: `/properties/${curated}/featured`, json: { featured: "maybe" }, token: "admin" },
+    { name: "feature extra field", method: "PATCH", path: `/properties/${curated}/featured`, json: { featured: true, status: "sold" }, token: "admin" },
+    { name: "feature bad uuid", method: "PATCH", path: "/properties/not-a-uuid/featured", json: { featured: true }, token: "admin" },
+    { name: "feature missing listing", method: "PATCH", path: `/properties/${stableUuid("property:nowhere")}/featured`, json: { featured: true }, token: "admin" },
+    { name: "feature off", method: "PATCH", path: `/properties/${curated}/featured`, json: { featured: false }, token: "admin" },
+    { name: "published after feature off", path: "/admin/published", token: "admin" },
+    { name: "featured after feature off", path: "/properties/featured?limit=4" },
+    { name: "feature on", method: "PATCH", path: `/properties/${curated}/featured`, json: { featured: true }, token: "admin" },
+    { name: "insights after feature on", path: "/admin/insights", token: "admin" },
+  );
   for (const call of authed) await check(call, tokens);
 
   const me = await local("GET", "/auth/me", undefined, tokens.admin.mockToken);

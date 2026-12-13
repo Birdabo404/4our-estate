@@ -7,7 +7,7 @@ import { conflict, forbidden, notFound, ok, type MockResult } from "../http";
 import { parseLimit, parseListQuery } from "../query";
 import { canManage, compareIso, toDetail, toSummary } from "../present";
 import type { MockProperty, MockUser, Store } from "../types";
-import { parseListing, parseTransition } from "../validate";
+import { parseFeatured, parseListing, parseTransition } from "../validate";
 import type { Handler } from "./context";
 
 const PAGE_SIZE = 12;
@@ -232,6 +232,14 @@ export const transitionProperty: Handler = ({ store, params, json, user }) => {
   if (to === "published" && property.publishedAt === null) property.publishedAt = new Date().toISOString();
   property.updatedAt = new Date().toISOString();
   return ok({ id: property.id, status: property.status, slug: property.slug });
+};
+
+export const setFeatured: Handler = ({ store, params, json }) => {
+  const featured = parseFeatured(json);
+  const property = requireProperty(store, params.id ?? "");
+  property.featured = featured;
+  property.updatedAt = new Date().toISOString();
+  return ok({ id: property.id, featured: property.featured });
 };
 
 export function ownedListings(store: Store, user: MockUser): MockResult {
